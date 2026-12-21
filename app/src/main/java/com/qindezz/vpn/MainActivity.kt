@@ -5,28 +5,20 @@ import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
     private lateinit var profileStatus: TextView
-    private lateinit var connectButton: Button
     private var selectedProfileName: String? = null
-
-    private val openProfile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) readProfile(uri)
-    }
+    private val requestCode = 4102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(13, 13, 18)
         window.navigationBarColor = android.graphics.Color.rgb(13, 13, 18)
-        window.decorView.systemUiVisibility = 0
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,7 +39,13 @@ class MainActivity : AppCompatActivity() {
         }
         val importButton = Button(this).apply {
             text = "Import .ovpn file"
-            setOnClickListener { openProfile.launch(arrayOf("*/*")) }
+            setOnClickListener {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                startActivityForResult(intent, requestCode)
+            }
         }
         profileStatus = TextView(this).apply {
             text = "No VPN profile selected"
@@ -56,7 +54,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(8, 28, 8, 28)
             gravity = Gravity.CENTER
         }
-        connectButton = Button(this).apply {
+        val connectButton = Button(this).apply {
             text = "Connect (engine not configured)"
             isEnabled = false
         }
@@ -79,6 +77,14 @@ class MainActivity : AppCompatActivity() {
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = 28 }
+
+    @Deprecated("Deprecated in Android API, retained for broad device compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == this.requestCode && resultCode == RESULT_OK) {
+            data?.data?.let { readProfile(it) }
+        }
+    }
 
     private fun readProfile(uri: Uri) {
         try {
